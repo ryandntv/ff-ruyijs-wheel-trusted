@@ -189,7 +189,7 @@ struct State {
   JS::PersistentRootedObject rtcToneTrustedGetter, rtcErrorTrustedGetter, rtcIceErrorTrustedGetter;
   JS::PersistentRootedObject audioProcessingTrustedGetter, fontLoadTrustedGetter, taskPriorityTrustedGetter;
   bool publicWindowTrusted = false;
-  JS::PersistentRootedObject mousePrototype, pointerPrototype;
+  JS::PersistentRootedObject mousePrototype, pointerPrototype, wheelPrototype;
   JS::PersistentRootedObject legacyPrototypes;
   JS::PersistentRootedObject touchPrototype, touchListPrototype;
   JS::PersistentRooted<JS::PropertyDescriptor> touchDescriptor, touchListDescriptor, touchEventDescriptor;

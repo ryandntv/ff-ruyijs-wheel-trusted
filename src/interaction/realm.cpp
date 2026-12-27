@@ -25,7 +25,7 @@ State::State(JSContext* context, JS::HandleObject global)
       mediaStreamTrustedGetter(context), mediaTrackTrustedGetter(context),
       rtcToneTrustedGetter(context), rtcErrorTrustedGetter(context), rtcIceErrorTrustedGetter(context),
       audioProcessingTrustedGetter(context), fontLoadTrustedGetter(context), taskPriorityTrustedGetter(context),
-      mousePrototype(context), pointerPrototype(context), legacyPrototypes(context),
+      mousePrototype(context), pointerPrototype(context), wheelPrototype(context), legacyPrototypes(context),
       touchPrototype(context), touchListPrototype(context),
       touchDescriptor(context), touchListDescriptor(context), touchEventDescriptor(context),
       transferPrototype(context), transferListPrototype(context), transferItemPrototype(context),

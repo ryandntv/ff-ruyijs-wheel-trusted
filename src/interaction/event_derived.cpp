@@ -586,6 +586,7 @@ bool InstallDerivedEvents(State& state, bool touch_enabled, Exposure exposure) {
         !SaveLegacyPrototype(state, entry.iface, prototype)) return false;
     if (entry.iface == Iface::Mouse) state.mousePrototype = prototype;
     if (entry.iface == Iface::Pointer) state.pointerPrototype = prototype;
+    if (entry.iface == Iface::Wheel) state.wheelPrototype = prototype;
     JS::RootedValue constructor_value(cx);
     if (!JS_GetProperty(cx, state.page, entry.name, &constructor_value) ||
         !constructor_value.isObject()) return false;

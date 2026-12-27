@@ -26,6 +26,8 @@ bool Lookup(const char* type, Family* family) {
   else if (Among(type, {"mousedown", "mousemove", "mouseup", "dblclick", "mouseover",
                         "mouseout", "mouseenter", "mouseleave"}))
     *family = {Iface::Mouse, Kind::Mouse, "MouseEvent"};
+  else if (!std::strcmp(type, "wheel"))
+    *family = {Iface::Wheel, Kind::Wheel, "WheelEvent"};
   else if (Among(type, {"keydown", "keypress", "keyup"}))
     *family = {Iface::Keyboard, Kind::Keyboard, "KeyboardEvent"};
   else if (Among(type, {"beforeinput", "input"}))
@@ -55,6 +57,7 @@ bool DispatchTrusted(JSContext* cx, JS::HandleObject target, const char* type,
   JS::RootedObject prototype(cx);
   if (family.iface == Iface::Pointer) prototype = state->pointerPrototype;
   else if (family.iface == Iface::Mouse) prototype = state->mousePrototype;
+  else if (family.iface == Iface::Wheel) prototype = state->wheelPrototype;
   else if (!ReadInstalledEventPrototype(*state, family.iface, &prototype)) return false;
   return FireRuntimeEvent(*state, local, family.name, type, family.iface, family.kind,
                           dictionary, prototype, time_ms, true, allowed, true);
