@@ -189,6 +189,13 @@ class Native:
                 flags = ["-O2", "-fexceptions", "-DNDEBUG", *FLAGS, include]
         else:
             flags = self.donor.flags("COMPUTED_CXXFLAGS")
+            if self.donor.windows:
+                # The donor may be configured with /fp:fast. Our standalone
+                # layout/CSS units need precise float semantics, so append this
+                # after donor flags: clang-cl/MSVC use the last /fp option.
+                flags = [flag for flag in flags if not flag.lower().startswith("/fp:")
+                         and not flag.lower().startswith("-fp:")]
+                flags.append("-fp:precise")
             if exceptions:
                 flags = [flag for flag in flags if flag not in
                          ("-D_HAS_EXCEPTIONS=0", "-fno-exceptions")]
