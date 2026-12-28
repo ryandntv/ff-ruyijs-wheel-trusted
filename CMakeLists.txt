@@ -54,6 +54,15 @@ execute_process(COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tools/
 include("${CMAKE_CURRENT_BINARY_DIR}/firefox_skia.cmake")
 target_include_directories(firefox_skia PRIVATE "${RUYIJS_DONOR_OBJ}/dist/include")
 set(SKIA_ROOT "${DONOR_SOURCE}/gfx/skia/skia")
+# css_supports_value.cpp is #included (not compiled) by model_css_rules.cpp;
+# declare it as an object dependency so Ninja rebuilds when it changes.
+set_source_files_properties("${PROJECT_SOURCE_DIR}/src/web_styling/model_css_rules.cpp" PROPERTIES
+  OBJECT_DEPENDS "${PROJECT_SOURCE_DIR}/src/domain/styling/css_supports_value.cpp")
+# state.h's device list is consumed by media_group.cpp/members.cpp; track the
+# header so Ninja rebuilds them when it changes.
+set_source_files_properties("${PROJECT_SOURCE_DIR}/src/web_media/media_group.cpp"
+  "${PROJECT_SOURCE_DIR}/src/web_media/members.cpp" PROPERTIES
+  OBJECT_DEPENDS "${PROJECT_SOURCE_DIR}/src/web_media/state.h")
 add_library(ruyijs_objects OBJECT ${RUYIJS_SOURCES})
 target_compile_features(ruyijs_objects PRIVATE cxx_std_20)
 target_include_directories(ruyijs_objects PRIVATE src "${GENERATED}"
