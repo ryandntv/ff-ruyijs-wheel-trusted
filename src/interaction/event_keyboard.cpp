@@ -73,17 +73,18 @@ bool GetUiWhich(JSContext* cx, unsigned argc, JS::Value* vp) {
     return true;
   }
   if (event->kind == Kind::Mouse || event->kind == Kind::Pointer) {
-    const std::string_view type = event->value.type().value();
+    // EventType stores UTF-16 code units in its byte string; use EventTypeIs
+    // rather than comparing that representation directly with ASCII literals.
     // pointerover/out/enter/leave have no button associated -> which = 0.
-    if (type == "pointerover" || type == "pointerout" ||
-        type == "pointerenter" || type == "pointerleave") {
+    if (EventTypeIs(*event, "pointerover") || EventTypeIs(*event, "pointerout") ||
+        EventTypeIs(*event, "pointerenter") || EventTypeIs(*event, "pointerleave")) {
       args.rval().setNumber(0);
       return true;
     }
     const bool move_event =
-        type == "mousemove" || type == "pointermove" ||
-        type == "mouseover" || type == "mouseout" ||
-        type == "mouseenter" || type == "mouseleave";
+        EventTypeIs(*event, "mousemove") || EventTypeIs(*event, "pointermove") ||
+        EventTypeIs(*event, "mouseover") || EventTypeIs(*event, "mouseout") ||
+        EventTypeIs(*event, "mouseenter") || EventTypeIs(*event, "mouseleave");
     uint32_t which = 0;
     if (move_event) {
       // Move events: which = raw buttons bitmask (Blink/Gecko parity).
