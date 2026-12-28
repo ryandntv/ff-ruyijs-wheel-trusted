@@ -329,7 +329,7 @@ bool Environment::Install(interaction::Realm& events, PageHelpers& helpers) {
       !InstallStorageManager(state) ||
       !InstallBrowserChrome(state) || !InstallWindowHandlers(state, events) ||
       !InstallNavigation(state, events) || !InstallWindowLegacy(state, events)) return false;
-  if (state_.frameElement) interaction::RegisterIframeOwner(state_.frameElement, events.state());
+  if (state_->frameElement) interaction::RegisterIframeOwner(state_->frameElement, events.state());
   state.installed = true;
   return true;
 }
