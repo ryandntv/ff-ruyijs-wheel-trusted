@@ -110,7 +110,7 @@ class Native:
         source = Path(source)
         if self.donor.windows:
             language = ["-TP", "-std:c++17"] if source.suffix == ".cc" else ["-TC", "-std:c11"]
-            return [compiler, "-nologo", *language, "-MD", "-O2", "-Brepro", *extra,
+            return [compiler, "-nologo", *language, "-MD", "-O2", "-fp:precise", "-Brepro", *extra,
                     "-c", str(source), "-Fo" + str(output)]
         # clang++ rejects -std=c11. C translation units use the sibling clang driver.
         # Mozbuild clang does not see the Mac SDK unless -isysroot is repeated here.
@@ -184,7 +184,7 @@ class Native:
             from geometry_fonts import FLAGS
             include = "-I" + str(self.donor.src / "gfx/harfbuzz/src")
             if self.donor.windows:
-                flags = ["-std:c++20", "-MD", "-O2", "-EHsc", "-DNDEBUG", *FLAGS, include]
+                flags = ["-std:c++20", "-MD", "-O2", "-fp:precise", "-EHsc", "-DNDEBUG", *FLAGS, include]
             else:
                 flags = ["-O2", "-fexceptions", "-DNDEBUG", *FLAGS, include]
         else:

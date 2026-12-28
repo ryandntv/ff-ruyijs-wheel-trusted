@@ -1,4 +1,5 @@
 #include "interaction/event_keyboard.h"
+#include "interaction/internal.h"
 #include "js/Conversions.h"
 #include "js/Object.h"
 #include "js/String.h"
@@ -67,8 +68,36 @@ bool GetUiWhich(JSContext* cx, unsigned argc, JS::Value* vp) {
   Event* event = Receiver(cx, args, Iface::UI, true);
   if (!event) return false;
   ReportEventAccess(cx, event, "UIEvent", "which", int(ApiAccess::Read));
-  args.rval().setNumber(event->kind == Kind::Keyboard ?
-      KeyboardCodeValue(cx, event, domain::KeyboardCode::Which) : 0);
+  if (event->kind == Kind::Keyboard) {
+    args.rval().setNumber(KeyboardCodeValue(cx, event, domain::KeyboardCode::Which));
+    return true;
+  }
+  if (event->kind == Kind::Mouse || event->kind == Kind::Pointer) {
+    const std::string_view type = event->value.type().value();
+    // pointerover/out/enter/leave have no button associated -> which = 0.
+    if (type == "pointerover" || type == "pointerout" ||
+        type == "pointerenter" || type == "pointerleave") {
+      args.rval().setNumber(0);
+      return true;
+    }
+    const bool move_event =
+        type == "mousemove" || type == "pointermove" ||
+        type == "mouseover" || type == "mouseout" ||
+        type == "mouseenter" || type == "mouseleave";
+    uint32_t which = 0;
+    if (move_event) {
+      // Move events: which = raw buttons bitmask (Blink/Gecko parity).
+      which = uint32_t(JS::GetReservedSlot(event->object, kEventButtons).toInt32());
+    } else {
+      // Button events (click, mousedown, mouseup, dblclick, pointerdown,
+      // pointerup, contextmenu, auxclick, ...): which = button + 1.
+      const int32_t button = int32_t(JS::GetReservedSlot(event->object, kEventButton).toInt32());
+      if (button >= 0 && button <= 4) which = uint32_t(button + 1);
+    }
+    args.rval().setNumber(which);
+    return true;
+  }
+  args.rval().setNumber(0);
   return true;
 }
 bool GetKeyboardModifierState(JSContext* cx, unsigned argc, JS::Value* vp) {

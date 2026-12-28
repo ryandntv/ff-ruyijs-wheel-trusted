@@ -1,7 +1,7 @@
 #include "domain/styling/css_numeric_value.h"
 #include "domain/styling/css_components.h"
 #include <cmath>
-#include <cstdlib>
+#include <cstdlib>`n#include <clocale>
 #include <algorithm>
 namespace ruyijs::domain::styling {
 namespace {

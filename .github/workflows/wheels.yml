@@ -1,4 +1,4 @@
-name: Wheels
+name: Wheel builds — Windows + Linux
 
 # Builds the ruyijs wheels for Windows x64 and Linux x86_64 from the official
 # Firefox release pinned by the firefox/ submodule. Each platform uploads its
@@ -24,8 +24,8 @@ permissions:
 
 jobs:
   windows:
-    name: Windows
+    name: Windows x64
     uses: ./.github/workflows/build-windows.yml
   linux:
-    name: Linux
+    name: Linux x86_64
     uses: ./.github/workflows/build-linux.yml
