@@ -1,6 +1,7 @@
 // The value of a CSS colour: the syntaxes a canvas fillStyle accepts become the
 // 8-bit sRGB bytes the paint is built from. The grammar is the one the styling
 // owner already validates; this resolves it the way the CSS colour spec does.
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <string>
@@ -14,12 +15,19 @@ namespace {
 enum ChannelKind { kNumber, kPercent, kAngle, kNotANumber };
 
 // One numeric channel: a plain number, a percentage or (for a hue) an angle.
+// CSS number syntax is locale-independent; from_chars always reads a dot
+// decimal even when the host process locale uses a comma.
 ChannelKind ReadChannel(const std::string& text, bool allowAngle, double* value) {
   if (text.empty()) return kNotANumber;
-  char* end = nullptr;
-  const double number = std::strtod(text.c_str(), &end);
-  if (end == text.c_str() || !std::isfinite(number)) return kNotANumber;
-  std::string unit = text.substr(size_t(end - text.c_str()));
+  double number = 0.0;
+  const char* begin = text.data();
+  const char* end = begin + text.size();
+  const bool positive = *begin == '+';
+  const char* numeric = positive ? begin + 1 : begin;
+  const auto parsed = std::from_chars(numeric, end, number, std::chars_format::general);
+  if (parsed.ptr == numeric || parsed.ec != std::errc{} || !std::isfinite(number))
+    return kNotANumber;
+  std::string unit(parsed.ptr, end);
   for (char& c : unit) {
     if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
   }

@@ -1,7 +1,8 @@
 #include "domain/styling/css_numeric_value.h"
 #include "domain/styling/css_components.h"
+#include <charconv>
 #include <cmath>
-#include <cstdlib>`n#include <clocale>
+#include <cstdlib>
 #include <algorithm>
 namespace ruyijs::domain::styling {
 namespace {
@@ -130,8 +131,12 @@ bool CssNumberToken(std::string_view text,size_t* cursor,double* number) {
     size_t q=p+1;if(q<text.size()&&(text[q]=='+'||text[q]=='-')) ++q;
     size_t e=q;while(q<text.size()&&Digit(text[q])) ++q;if(q>e) p=q;
   }
-  *number=std::strtod(std::string(text.substr(start,p-start)).c_str(),nullptr);
-  if(!std::isfinite(*number)) return false;
+  const auto token = text.substr(start, p-start);
+  const char* numeric = token.data();
+  if(*numeric=='+') ++numeric;  // from_chars accepts '-' but not a leading '+'.
+  const auto parsed = std::from_chars(numeric, token.data()+token.size(), *number,
+                                       std::chars_format::general);
+  if(parsed.ec!=std::errc{}||parsed.ptr!=token.data()+token.size()||!std::isfinite(*number)) return false;
   *cursor=p;return true;
 }
 CssNumericValue CssNumericParse(std::string_view text) {

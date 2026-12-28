@@ -34,6 +34,16 @@ PROBE = """(() => {
     }
     out[where] = row.join(' ');
   }
+  const checks = {};
+  for (const color of ['rgba(17,17,17,0.5)', 'rgba(255,0,0,0.5)',
+                       'rgba(0,0,0,0.5)', 'rgb(17,17,17)', '#ff0000']) {
+    const c = document.createElement('canvas'); c.width = 1; c.height = 1;
+    const g = c.getContext('2d'); g.fillStyle = color;
+    const style = g.fillStyle;
+    g.fillRect(0, 0, 1, 1);
+    checks[color] = {style, pixel: Array.from(g.getImageData(0, 0, 1, 1).data)};
+  }
+  out.colorCases = checks;
   return out;
 })()"""
 
@@ -50,7 +60,32 @@ def main():
         ok = got.get(where) == FIREFOX
         failures += not ok
         print(("ok  " if ok else "FAIL") + f"  {where}" + ("" if ok else f"\n      got  {got.get(where)}\n      want {FIREFOX}"))
-    print("canvas unpremultiply:", "matches Firefox" if not failures else f"{failures} rows differ")
+    expected_colors = {
+        "rgba(17,17,17,0.5)": (("rgba(17, 17, 17, 0.5)",), 128),
+        "rgba(255,0,0,0.5)": (("rgba(255, 0, 0, 0.5)",), 128),
+        "rgba(0,0,0,0.5)": (("rgba(0, 0, 0, 0.5)",), 128),
+        "rgb(17,17,17)": (("#111111",), 255),
+        "#ff0000": (("#ff0000",), 255),
+    }
+    for color, (styles, alpha) in expected_colors.items():
+        item = got.get("colorCases", {}).get(color, {})
+        pixel = item.get("pixel", [])
+        style_ok = item.get("style") in styles
+        pixel_ok = len(pixel) == 4 and pixel[3] == alpha
+        if color == "rgba(17,17,17,0.5)":
+            pixel_ok = pixel_ok and pixel == [17, 17, 17, 128]
+        if color == "rgba(255,0,0,0.5)":
+            pixel_ok = pixel_ok and pixel == [255, 0, 0, 128]
+        if color == "rgba(0,0,0,0.5)":
+            pixel_ok = pixel_ok and pixel[:3] == [0, 0, 0]
+        if color == "rgb(17,17,17)":
+            pixel_ok = pixel_ok and pixel[:3] == [17, 17, 17]
+        if color == "#ff0000":
+            pixel_ok = pixel_ok and pixel[:3] == [255, 0, 0]
+        ok = style_ok and pixel_ok
+        failures += not ok
+        print(("ok  " if ok else "FAIL") + f"  color {color}: style={item.get('style')!r}, pixel={pixel!r}")
+    print("canvas unpremultiply:", "matches Firefox" if not failures else f"{failures} checks differ")
     return 1 if failures else 0
 
 

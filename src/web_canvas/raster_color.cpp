@@ -1,9 +1,9 @@
 // The paint of one fill: the recorded fillStyle string becomes a colour, is
 // scaled by globalAlpha and premultiplied the way gfx/2d hands it to Skia, and
 // the globalCompositeOperation selects the Skia blend mode.
+#include <charconv>
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
 #include <string>
 
 #include "domain/styling/css_color_value.h"
@@ -32,11 +32,15 @@ std::string CanvasColorStyle(const uint8_t rgba[4]) {
     return text;
   }
   // CanvasRenderingContext2D::StyleColorToString, with the alpha formatted the
-  // way nsTSubstring::AppendFloat formats it (six significant digits).
+  // way nsTSubstring::AppendFloat formats it (six significant digits). CSS
+  // serialization always uses a dot regardless of the process locale.
   char alpha[32];
-  std::snprintf(alpha, sizeof alpha, "%.6g", double(ColorComponentToFloat(rgba[3])));
+  const auto value = double(ColorComponentToFloat(rgba[3]));
+  const auto encoded = std::to_chars(alpha, alpha + sizeof alpha, value,
+                                     std::chars_format::general, 6);
+  const std::string text = encoded.ec == std::errc{} ? std::string(alpha, encoded.ptr) : "0";
   return "rgba(" + std::to_string(rgba[0]) + ", " + std::to_string(rgba[1]) + ", " +
-         std::to_string(rgba[2]) + ", " + alpha + ")";
+         std::to_string(rgba[2]) + ", " + text + ")";
 }
 
 bool ParseComposite(const std::string& name, Blend* blend) {
