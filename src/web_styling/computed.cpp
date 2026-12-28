@@ -18,6 +18,7 @@
 #include "js/Realm.h"
 #include "js/Wrapper.h"
 
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -88,9 +89,13 @@ void RebuildStandardRows(ComputedRecord* record) {
 // after rounding to app units (1/60 px), no trailing zeros.
 std::string UsedPixels(double value) {
   value = std::round(value * 60) / 60;
+  // CSS serialization is locale-independent; printf would emit a comma decimal
+  // under locales such as de-DE (e.g. "666,7px"), which is not CSS syntax.
   char buffer[48];
-  std::snprintf(buffer, sizeof buffer, "%.6g", value);
-  std::string text(buffer);
+  const auto encoded = std::to_chars(buffer, buffer + sizeof(buffer), value,
+                                     std::chars_format::general, 6);
+  if (encoded.ec != std::errc{}) return "0px";
+  std::string text(buffer, encoded.ptr);
   if (text == "-0") text = "0";
   return text + "px";
 }
