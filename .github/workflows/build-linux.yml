@@ -100,6 +100,8 @@ jobs:
           path: obj/js-linux
           key: ${{ steps.donor.outputs.cache-primary-key }}
 
+      - name: Clean Linux build dir
+        run: rm -rf build/linux
       - name: Build dist/js and libruyijs_client.so
         run: ci/linux/build.sh shell
 
