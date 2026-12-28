@@ -101,7 +101,7 @@ bool DispatchInput(JSContext* cx, JS::HandleObject target, const char* type,
   bool accepted = false;
   for (const char* name : {"pointerdown", "pointermove", "pointerup", "pointercancel",
                           "pointerover", "pointerout", "pointerenter", "pointerleave",
-                          "mousedown", "mousemove", "mouseup", "click", "dblclick",
+                          "mousedown", "mousemove", "mouseup", "click", "auxclick", "dblclick",
                           "contextmenu", "mouseover", "mouseout", "mouseenter", "mouseleave", "wheel"})
     if (!std::strcmp(type, name)) accepted = true;
   if (!accepted) return Error(cx, "TypeError", "Unsupported Mouse/Pointer input type");
