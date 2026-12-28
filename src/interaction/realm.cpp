@@ -1,5 +1,4 @@
 #include "interaction/internal.h"
-#include <unordered_map>
 #include "interaction/close_watcher.h"
 #include "js/PropertyAndElement.h"
 #include "js/Realm.h"
@@ -146,21 +145,6 @@ State* Owner(JSContext* cx, JSObject* object, bool event) {
       return value;
   return nullptr;
 }
-namespace {
-std::unordered_map<JSObject*, State*> iframeOwnerMap;
-}
-void RegisterIframeOwner(JSObject* frameElement, State* owner) {
-  if (frameElement && owner) iframeOwnerMap[frameElement] = owner;
-}
-void UnregisterIframeOwner(JSObject* frameElement) {
-  if (frameElement) iframeOwnerMap.erase(frameElement);
-}
-State* IframeOwner(JSObject* frameElement) {
-  if (!frameElement) return nullptr;
-  auto it = iframeOwnerMap.find(frameElement);
-  return it == iframeOwnerMap.end() ? nullptr : it->second;
-}
-
 Realm::Realm(JSContext* cx, JS::HandleObject page) : state_(std::make_unique<State>(cx, page)) {}
 Realm::~Realm() = default;
 bool Realm::Install(PageHelpers& helpers) {

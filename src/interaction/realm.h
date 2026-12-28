@@ -77,7 +77,6 @@ class Realm {
   // events (RTCErrorEvent, RTCTransformEvent). Neither: a SharedWorker.
   bool InstallWorkerDerived(bool service = false, bool dedicated = false);
   JSObject* prototype() const;
-  State* state() const { return state_.get(); }
   // Document.createEvent uses this realm's original event prototypes and state.
   // No public constructor call or independent event factory is installed.
   bool CreateLegacyEvent(std::u16string_view type, JS::HandleObject view,
