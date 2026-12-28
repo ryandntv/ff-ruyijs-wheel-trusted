@@ -53,7 +53,9 @@ host.innerHTML = '<div id="outer" style="display:inline-block"><div id="tbl" sty
 const tableInline = document.getElementById("tableInline");
 const tableInlineRect = tableInline.getBoundingClientRect();
 out.tableCellInline = [tableInline.offsetWidth, tableInline.offsetHeight,
-  tableInlineRect.width, tableInlineRect.height, document.elementFromPoint(14, 40)?.id];
+  tableInlineRect.width, tableInlineRect.height,
+  document.elementFromPoint(tableInlineRect.x + tableInlineRect.width / 2,
+                            tableInlineRect.y + tableInlineRect.height / 2)?.id];
 const siblings = document.createElement("div");
 siblings.style.cssText = "position:absolute;left:40px;top:0;display:block";
 siblings.innerHTML = '<span id="control" style="display:inline-block;width:28px;height:28px;background:blue">y</span>';
