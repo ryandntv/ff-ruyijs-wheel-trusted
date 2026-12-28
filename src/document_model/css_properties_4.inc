@@ -130,6 +130,7 @@
 {"webkitAppearance", "appearance", "webkitAppearance"},
 {"WebkitAppearance", "appearance", "webkitAppearance"},
 {"-webkit-appearance", "appearance", "webkitAppearance"},
+{"-moz-appearance", "appearance", "mozAppearance"},
 {"webkitBackgroundSize", "background-size", "webkitBackgroundSize"},
 {"WebkitBackgroundSize", "background-size", "webkitBackgroundSize"},
 {"-webkit-background-size", "background-size", "webkitBackgroundSize"},

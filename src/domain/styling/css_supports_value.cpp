@@ -212,10 +212,8 @@ bool CssSupportsProperty(const std::string& property,const std::string& input) {
   if(name.find("-style")!=name.npos) return Keyword(lower,"none,hidden,dotted,dashed,solid,double,groove,ridge,inset,outset");
   if(name=="background-image") return lower=="none";
   if(name=="cursor") return Keyword(lower,"auto,default,none,context-menu,help,pointer,progress,wait,cell,crosshair,text,vertical-text,alias,copy,move,no-drop,not-allowed,grab,grabbing,all-scroll,col-resize,row-resize,n-resize,e-resize,s-resize,w-resize,ne-resize,nw-resize,se-resize,sw-resize,ew-resize,ns-resize,nesw-resize,nwse-resize,zoom-in,zoom-out");
-  // Modern property grammars (the surface Firefox 159 answers CSS.supports
-  // with; text-wrap:pretty, line-clamp and interpolate-size are not shipped
-  // there and stay unsupported here as well).
-  // Other property grammars are pending; arbitrary tokens do not imply support.
+  if(name=="appearance"||name=="-moz-appearance"||name=="-webkit-appearance") return Keyword(lower,"none,auto,button,button-bevel,caps-lock-indicator,checkbox,listbox,menulist,menulist-button,menulist-text,menulist-textfield,meter,progress-bar,push-button,radio,searchfield,slider-horizontal,slider-vertical,square-button,textarea,textfield,inherit,menulist-textfield");
+  if(name=="grid-template-columns"||name=="grid-template-rows") return lower=="subgrid"||Keyword(lower,"subgrid,none,auto,min-content,max-content,fit-content")||lower.find("px")!=std::string::npos||lower.find("fr")!=std::string::npos||lower.find("repeat")!=std::string::npos;
   return false;
 }
 bool CssSupportsCondition(const std::string& text) {

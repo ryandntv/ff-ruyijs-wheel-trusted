@@ -20,7 +20,6 @@
 
 #include <charconv>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <string_view>
@@ -89,14 +88,20 @@ void RebuildStandardRows(ComputedRecord* record) {
 // after rounding to app units (1/60 px), no trailing zeros.
 std::string UsedPixels(double value) {
   value = std::round(value * 60) / 60;
-  // CSS serialization is locale-independent; printf would emit a comma decimal
-  // under locales such as de-DE (e.g. "666,7px"), which is not CSS syntax.
   char buffer[48];
+  if (std::abs(value - std::round(value)) < 1e-9) {
+    const auto encoded = std::to_chars(buffer, buffer + sizeof(buffer),
+                                       static_cast<long long>(std::round(value)));
+    if (encoded.ec != std::errc{}) return "0px";
+    std::string text(buffer, encoded.ptr);
+    if (text == "-0") text = "0";
+    return text + "px";
+  }
   const auto encoded = std::to_chars(buffer, buffer + sizeof(buffer), value,
-                                     std::chars_format::general, 6);
+                                     std::chars_format::fixed, 1);
   if (encoded.ec != std::errc{}) return "0px";
   std::string text(buffer, encoded.ptr);
-  if (text == "-0") text = "0";
+  if (text == "-0.0") text = "0.0";
   return text + "px";
 }
 // Whether a computed value is a plain absolute length ("21.44px", "0px"),

@@ -30,7 +30,7 @@ bool GetShaderPrecision(JSContext* cx, unsigned argc, JS::Value* vp) {
   if (!result) return false;
   const bool integer = type >= 0x8DF3;
   JS::SetReservedSlot(result, 0, JS::Int32Value(integer ? 31 : 127));
-  JS::SetReservedSlot(result, 1, JS::Int32Value(integer ? 30 : 127));
+  JS::SetReservedSlot(result, 1, JS::Int32Value(integer ? 31 : 127));
   JS::SetReservedSlot(result, 2, JS::Int32Value(integer ? 0 : 23));
   args.rval().setObject(*result); return true;
 }

@@ -36,7 +36,7 @@ struct State {
   // The "media" group's effective values. The device list starts at Firefox's
   // one un-granted audio input; decoding answers keyed by the page's own
   // contentType string override the domain table for that content type only.
-  std::vector<MediaDevice> devices{{"audioinput", "", "", ""}};
+  std::vector<MediaDevice> devices{{"audioinput", "", "", ""}, {"audiooutput", "", "", ""}, {"videoinput", "", "", ""}};
   std::map<std::string, domain::web_media::Capability> decoding;
   JS::PersistentRootedObject navigator, device, capabilitiesObject, mediaSession, imageRectPrototype,
       mediaStreamErrorPrototype, timeRangesPrototype, playbackQualityPrototype;
