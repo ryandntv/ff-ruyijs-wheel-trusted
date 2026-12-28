@@ -47,6 +47,19 @@ out.float = host.firstChild.offsetWidth;
 host.innerHTML = '<table><tbody><tr><td><div style="display: block; width: 30px; height: 1px;"></div></td>' +
   '<td><div style="display: block; width: 40px; height: 1px;"></div></td></tr></tbody></table>';
 out.table = host.firstChild.offsetWidth;
+host.innerHTML = '<div id="outer" style="display:inline-block"><div id="tbl" style="display:table">' +
+  '<div id="cell" style="display:table-cell"><span id="tableInline" style="display:inline-block;width:28px;height:28px;background:red">x</span>' +
+  '</div></div></div>';
+const tableInline = document.getElementById("tableInline");
+const tableInlineRect = tableInline.getBoundingClientRect();
+out.tableCellInline = [tableInline.offsetWidth, tableInline.offsetHeight,
+  tableInlineRect.width, tableInlineRect.height, document.elementFromPoint(14, 40)?.id];
+const siblings = document.createElement("div");
+siblings.style.cssText = "position:absolute;left:40px;top:0;display:block";
+siblings.innerHTML = '<span id="control" style="display:inline-block;width:28px;height:28px;background:blue">y</span>';
+document.body.appendChild(siblings);
+out.inlineBlockControl = [document.getElementById("control").offsetWidth,
+  document.getElementById("control").offsetHeight];
 host.innerHTML = '<div style="display: block; width: 160px; aspect-ratio: 16 / 9;"></div>';
 out.aspect = host.firstChild.offsetHeight;
 host.innerHTML = '<div id="used" style="display: block; width: calc(33.3% + 0.7px); height: 1px; ' +
@@ -89,7 +102,8 @@ def text_expectations(advance):
 
 
 EXPECTED = {
-    "float": 43, "table": 80, "aspect": 90,
+    "float": 43, "table": 80, "tableCellInline": [28, 28, 28, 28, "tableInline"],
+    "inlineBlockControl": [28, 28], "aspect": 90,
     "gcs": ["666.7px", "1px", "100px", "200px", "200px"],
     "progress": [1, 0, -1], "progressMax0": [1, 1, 1], "progress5": [5, 3, 0.6],
 }
