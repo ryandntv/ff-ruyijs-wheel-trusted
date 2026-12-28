@@ -41,7 +41,8 @@ bool Lookup(const char* type, Family* family) {
 bool DispatchTrusted(JSContext* cx, JS::HandleObject target, const char* type,
                      JS::HandleObject init, double time_ms, bool* allowed) {
   JS::RootedObject local(cx, js::CheckedUnwrapStatic(target));
-  State* state = local ? Owner(cx, local, false) : nullptr;
+  State* state = local ? IframeOwner(local) : nullptr;
+  if (!state) state = local ? Owner(cx, local, false) : nullptr;
   if (!state) return Error(cx, "TypeError", "Input target must be a registered EventTarget");
   Family family;
   if (!Lookup(type, &family)) return Error(cx, "TypeError", "Unsupported trusted input type");

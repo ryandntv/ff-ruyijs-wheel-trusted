@@ -11,6 +11,7 @@
 #include "browser_environment/string_list.h"
 #include "browser_environment/touch_platform.h"
 #include "interaction/realm.h"
+#include "interaction/internal.h"
 #include "jsfriendapi.h"
 #include "js/Array.h"
 #include "js/PropertyAndElement.h"
@@ -328,6 +329,7 @@ bool Environment::Install(interaction::Realm& events, PageHelpers& helpers) {
       !InstallStorageManager(state) ||
       !InstallBrowserChrome(state) || !InstallWindowHandlers(state, events) ||
       !InstallNavigation(state, events) || !InstallWindowLegacy(state, events)) return false;
+  if (state_.frameElement) interaction::RegisterIframeOwner(state_.frameElement, events.state());
   state.installed = true;
   return true;
 }

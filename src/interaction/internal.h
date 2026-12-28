@@ -280,6 +280,9 @@ extern thread_local State* activeState;
 // T3c device adapters that materialize per-realm helper objects share it.
 State* RealmState(JSContext* cx);
 State* Owner(JSContext* cx, JSObject* object, bool event);
+void RegisterIframeOwner(JSObject* frameElement, State* owner);
+void UnregisterIframeOwner(JSObject* frameElement);
+State* IframeOwner(JSObject* frameElement);
 bool Error(JSContext* cx, const char* name, const char* message);
 bool Text(JSContext* cx, JS::HandleValue value, JS::MutableHandleString text, std::string* key);
 bool Option(JSContext* cx, JS::HandleObject object, const char* name, bool* value);
