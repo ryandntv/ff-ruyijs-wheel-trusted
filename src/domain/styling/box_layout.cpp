@@ -132,7 +132,9 @@ bool BoxFlow::Place(size_t index, const BoxRect& containing, bool definite_heigh
       const char* rest = ptr;
       while (rest < text.data() + text.size() && *rest == ' ') ++rest;
       if (rest < text.data() + text.size() && *rest == '/') {
-        std::from_chars(rest + 1, text.data() + text.size(), second, std::chars_format::general);
+        const char* after_slash = rest + 1;
+        while (after_slash < text.data() + text.size() && *after_slash == ' ') ++after_slash;
+        std::from_chars(after_slash, text.data() + text.size(), second, std::chars_format::general);
       }
       if (ec == std::errc{} && ptr != text.data() && std::isfinite(first) && first > 0 && std::isfinite(second) && second > 0) {
         const double ratio = first / second;
