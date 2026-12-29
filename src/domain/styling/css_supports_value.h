@@ -125,6 +125,8 @@ bool CssSupportsProperty(const std::string& property,const std::string& input) {
     std::vector<CssDeclarationValue> expanded;
     return CssBoxExpand(name,input,false,&expanded);
   }
+  if(name=="appearance"||name=="-moz-appearance"||name=="-webkit-appearance") return Keyword(lower,"none,auto,button,button-bevel,caps-lock-indicator,checkbox,listbox,menulist,menulist-button,menulist-text,menulist-textfield,meter,progress-bar,push-button,radio,searchfield,slider-horizontal,slider-vertical,square-button,textarea,textfield,inherit,menulist-textfield");
+  if(name=="grid-template-columns"||name=="grid-template-rows") return lower=="subgrid"||Keyword(lower,"subgrid,none,auto,min-content,max-content,fit-content")||lower.find("px")!=std::string::npos||lower.find("fr")!=std::string::npos||lower.find("repeat")!=std::string::npos;
   if(value.empty()||!StyleResolutionService::initial_values().count(name)) return false;
   if(Keyword(lower,"initial,inherit,unset,revert,revert-layer")) return true;
   if(lower.find("var(")!=lower.npos||lower.find("env(")!=lower.npos) return CssVariableReferenceValid(lower);
