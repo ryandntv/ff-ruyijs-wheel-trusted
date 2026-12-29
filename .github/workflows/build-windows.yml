@@ -178,6 +178,7 @@ jobs:
       - name: Clean build dir
         run: |
           if (Test-Path build) { Remove-Item -Recurse -Force build }
+          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
       - name: Build js.exe and ruyijs_client.dll
         run: |
           python tools/build.py --donor-obj obj/js --toolchain-bin "$env:MOZBUILD_STATE_PATH\clang\bin" --firefox-gfx-obj obj/firefox-parts
