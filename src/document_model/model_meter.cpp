@@ -1,5 +1,6 @@
 #include "document_model/model_internal.h"
 #include "domain/document_model/meter_values.h"
+#include <charconv>
 #include <cmath>
 
 namespace ruyijs::document_model {
@@ -29,7 +30,13 @@ Status Model::SetMeterValue(NodeKey key, DomStringView name, double value) noexc
   auto status = Protect([&] {
     if (std::isnan(value)) text = u"nan";
     else if (std::isinf(value)) text = value < 0 ? u"-inf" : u"inf";
-    else text = domain::from_utf8(std::to_string(value));
+    else {
+      char buf[64];
+      auto [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), value,
+                                     std::chars_format::fixed, 6);
+      if (ec != std::errc{}) { buf[0] = '0'; ptr = buf + 1; }
+      text = domain::from_utf8(std::string(buf, ptr));
+    }
   });
   return status.code == ErrorCode::None ? SetAttribute(key, name, text) : status;
 }

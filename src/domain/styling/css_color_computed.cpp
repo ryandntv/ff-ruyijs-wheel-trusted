@@ -3,6 +3,8 @@
 // (names, hex, rgb()/hsl() syntaxes, transparent, currentcolor).
 #include "domain/styling/css_color_value.h"
 #include "domain/styling/css_numeric_value.h"
+#include "domain/styling/css_float_text.h"
+#include <charconv>
 #include <cmath>
 #include <algorithm>
 #include <cstdio>
@@ -29,8 +31,10 @@ std::string Alpha(uint8_t a) {
     const double scale = digits == 2 ? 100.0 : 1000.0;
     const double value = std::round(a / 255.0 * scale) / scale;
     if (digits == 3 || std::lround(value * 255.0) == a) {
-      std::snprintf(buffer, sizeof buffer, digits == 2 ? "%.2f" : "%.3f", value);
-      std::string text(buffer);
+      auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), value,
+                                     std::chars_format::fixed, digits);
+      if (ec != std::errc{}) return "0";
+      std::string text(buffer, ptr);
       while (!text.empty() && text.back() == '0') text.pop_back();
       if (!text.empty() && text.back() == '.') text.pop_back();
       return text;
@@ -76,8 +80,10 @@ std::string ResolveChannelMath(const std::string& text) {
       const CssNumericValue resolved = CssNumericResolve(component, 16, 16, 100);
       if (resolved.kind == CssNumber && std::isfinite(resolved.number)) {
         char buffer[64];
-        std::snprintf(buffer, sizeof buffer, "%.6f", std::clamp(resolved.number, -1e9, 1e9));
-        value = buffer;
+        auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer),
+                                       std::clamp(resolved.number, -1e9, 1e9),
+                                       std::chars_format::fixed, 6);
+        if (ec == std::errc{}) value.assign(buffer, ptr);
       }
     }
     if (value.empty()) out += component;

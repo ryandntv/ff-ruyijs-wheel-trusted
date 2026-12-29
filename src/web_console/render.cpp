@@ -12,6 +12,7 @@
 #include "js/String.h"
 #include "vm/ErrorObject.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -63,8 +64,10 @@ const char* ErrorTypeName(JSExnType type) {
 // trailing zeros, so a whole millisecond renders as "50" and not "50.00".
 std::string Fixed(double value) {
   char buffer[64];
-  std::snprintf(buffer, sizeof(buffer), "%.2f", value);
-  std::string text(buffer);
+  auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), value,
+                                 std::chars_format::fixed, 2);
+  if (ec != std::errc{}) return "0";
+  std::string text(buffer, ptr);
   if (text.find('.') != std::string::npos) {
     text.erase(text.find_last_not_of('0') + 1);
     if (!text.empty() && text.back() == '.') text.pop_back();

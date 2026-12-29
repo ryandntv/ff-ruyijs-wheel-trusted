@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <string>
@@ -25,10 +26,12 @@ inline bool ParseSvgPath(const std::string& text, std::vector<SvgPathCommand>* o
     if (!count || out->size() >= 65536) return false;
     std::array<float, 7> v{};
     for (unsigned i = 0; i < count; ++i) {
-      skip(); char* end = nullptr;
-      const double number = std::strtod(p, &end);
-      if (end == p || !std::isfinite(number) || !std::isfinite(float(number))) return false;
-      v[i] = float(number); p=end;
+      skip();
+      double number = 0;
+      const auto [ptr, ec] = std::from_chars(p, text.c_str() + text.size(), number,
+                                             std::chars_format::general);
+      if (ec != std::errc{} || ptr == p || !std::isfinite(number) || !std::isfinite(float(number))) return false;
+      v[i] = float(number); p=ptr;
     }
     if (kind == 'H') v={relative ? x+v[0] : v[0], y};
     else if (kind == 'V') v={x, relative ? y+v[0] : v[0]};

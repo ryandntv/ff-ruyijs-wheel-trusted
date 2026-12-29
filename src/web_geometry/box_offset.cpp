@@ -1,5 +1,6 @@
 #include "web_geometry/box_input.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 
@@ -136,9 +137,10 @@ bool FormsStackingContext(const LayoutCache& cache, size_t idx, int64_t* z_val) 
   }
   const auto op = node.style.Get("opacity");
   if (!op.empty() && op != "1") {
-    char* end = nullptr;
-    const double v = std::strtod(op.c_str(), &end);
-    if (end && end != op.c_str() && v < 1.0) return true;
+    double v = 0;
+    const auto [ptr, ec] = std::from_chars(op.data(), op.data() + op.size(), v,
+                                           std::chars_format::general);
+    if (ec == std::errc{} && ptr != op.data() && v < 1.0) return true;
   }
   for (const char* prop : {"transform", "filter", "backdrop-filter", "clip-path", "mask-image", "perspective"}) {
     const auto v = node.style.Get(prop);

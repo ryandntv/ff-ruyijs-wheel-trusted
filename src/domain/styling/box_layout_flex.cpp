@@ -5,6 +5,7 @@
 // BoxFlow::Place with the resolved content-box sizes forced, so block sizing
 // stays the single box owner.
 #include "domain/styling/box_layout_internal.h"
+#include <charconv>
 #include <cstdlib>
 
 namespace ruyijs::domain::styling {
@@ -29,9 +30,10 @@ double Leading(const BoxNode& node) {
   return node.line_height >= 0 ? (node.line_height - node.text_height) / 2 : 0.0;
 }
 double Factor(const std::string& text, double fallback) {
-  char* end = nullptr;
-  const double value = std::strtod(text.c_str(), &end);
-  return end != text.c_str() && std::isfinite(value) && value >= 0 ? value : fallback;
+  double value = 0;
+  const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), value,
+                                         std::chars_format::general);
+  return ec == std::errc{} && ptr != text.data() && std::isfinite(value) && value >= 0 ? value : fallback;
 }
 bool ScrollContainer(const BoxStyle& style) {
   for (const char* name : {"overflow", "overflow-x", "overflow-y"}) {

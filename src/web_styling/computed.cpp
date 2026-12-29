@@ -108,9 +108,10 @@ std::string UsedPixels(double value) {
 // which Firefox returns as computed rather than as the used value.
 bool PlainLength(const std::string& value) {
   if (value.size() < 3 || value.compare(value.size() - 2, 2, "px")) return false;
-  char* end = nullptr;
-  std::strtod(value.c_str(), &end);
-  return end == value.c_str() + value.size() - 2;
+  double unused = 0;
+  const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size() - 2, unused,
+                                         std::chars_format::general);
+  return ec == std::errc{} && ptr == value.data() + value.size() - 2;
 }
 // CSSOM resolved values (§9.1), as nsComputedDOMStyle gives them for a
 // rendered element: width and height are always the used size; a margin,

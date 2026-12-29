@@ -5,7 +5,9 @@
 #include "domain/styling/css_flex_value.h"
 #include "domain/styling/css_components.h"
 #include "domain/styling/css_numeric_value.h"
+#include "domain/styling/css_float_text.h"
 #include "domain/styling/css_color_value.h"
+#include <charconv>
 #include <cstdio>
 #include <algorithm>
 namespace ruyijs::domain::styling {
@@ -43,8 +45,10 @@ std::string Number(const std::string& v) {
   const auto n = CssNumericParse(v);
   if (n.kind != CssNumber || n.expression) return v;
   char text[32];
-  std::snprintf(text, sizeof text, "%.6g", n.number);
-  return text;
+  auto [ptr, ec] = std::to_chars(text, text + sizeof(text), n.number,
+                                 std::chars_format::general, 6);
+  if (ec != std::errc{}) return v;
+  return std::string(text, ptr);
 }
 bool Direction(const std::string& v) { return v == "row" || v == "row-reverse" || v == "column" || v == "column-reverse"; }
 bool Wrap(const std::string& v) { return v == "nowrap" || v == "wrap" || v == "wrap-reverse"; }

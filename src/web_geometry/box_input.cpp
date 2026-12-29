@@ -4,6 +4,7 @@
 #include "js/Realm.h"
 #include "js/Wrapper.h"
 #include <array>
+#include <charconv>
 #include <cstdlib>
 #include <map>
 #include <set>
@@ -32,9 +33,10 @@ void ApplyBoxAttributes(const std::vector<document_model::AttributeSnapshot>& at
     if (parsed.kind == box::CssNumber && parsed.number >= 0)
       (attr.name == u"width" ? node->intrinsic_width : node->intrinsic_height) = parsed.number;
     else if (!value.empty() && value.back() == '%') {
-      char* end = nullptr;
-      const double pct = std::strtod(value.c_str(), &end);
-      if (end == value.c_str() + value.size() - 1 && pct >= 0)
+      double pct = 0;
+      const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size() - 1, pct,
+                                             std::chars_format::general);
+      if (ec == std::errc{} && ptr == value.data() + value.size() - 1 && pct >= 0)
         (attr.name == u"width" ? node->attribute_width_percent : node->attribute_height_percent) = pct;
     }
   }

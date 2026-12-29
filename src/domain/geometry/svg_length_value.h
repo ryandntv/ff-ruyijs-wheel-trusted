@@ -57,17 +57,20 @@ inline bool ParseSvgLength(std::u16string_view text, SvgLengthValue* out, bool t
   unsigned unit = 0;
   for (unsigned i = 1; i < 26; ++i) if (suffix == kSvgLengthUnits[i]) { unit = i; break; }
   if (!unit) return false;
-  char* end = nullptr;
-  const double parsed = std::strtod(number.c_str(), &end);
+  double parsed = 0;
+  auto [ptr, ec] = std::from_chars(number.data(), number.data() + number.size(), parsed,
+                                   std::chars_format::general);
   const float value = float(parsed);
-  if (!end || *end || !std::isfinite(value)) return false;
+  if (ec != std::errc{} || ptr != number.data() + number.size() || !std::isfinite(value)) return false;
   *out = {value, uint16_t(unit), true};
   return true;
 }
 inline std::string SerializeSvgLength(const SvgLengthValue& value) {
   char buffer[64];
-  std::snprintf(buffer, sizeof buffer, "%g", double(value.number));
-  return std::string(buffer) + kSvgLengthUnits[value.unit];
+  auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), double(value.number),
+                                 std::chars_format::general, 6);
+  if (ec != std::errc{}) return std::string("0") + kSvgLengthUnits[value.unit];
+  return std::string(buffer, ptr) + kSvgLengthUnits[value.unit];
 }
 inline bool SvgLengthAbsolute(unsigned unit) { return unit == 1 || (unit >= 5 && unit <= 11); }
 inline float SvgLengthAbsoluteScale(unsigned target, unsigned source) {

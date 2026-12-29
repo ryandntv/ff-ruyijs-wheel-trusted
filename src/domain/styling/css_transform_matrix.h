@@ -13,6 +13,7 @@
 // reads is returned unchanged.
 #include "domain/geometry/css_transform.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -132,10 +133,11 @@ inline std::vector<std::string> Items(std::string_view text, char separator) {
 // length, degrees for an angle. False for anything else.
 inline bool Argument(std::string_view text, bool angle, float* out) {
   const std::string owned(Trim(text));
-  char* end = nullptr;
-  const double number = std::strtod(owned.c_str(), &end);
-  if (end == owned.c_str()) return false;
-  const std::string unit = Lower(end);
+  double number = 0;
+  const auto [ptr, ec] = std::from_chars(owned.data(), owned.data() + owned.size(), number,
+                                         std::chars_format::general);
+  if (ec != std::errc{} || ptr == owned.data()) return false;
+  const std::string unit = Lower(std::string(ptr, owned.data() + owned.size()));
   const float value = float(number);
   if (angle) {
     if (unit == "deg") *out = value;
@@ -230,8 +232,10 @@ inline std::string FloatText(float value) {
   if (std::isinf(v)) return v < 0 ? "-Infinity" : "Infinity";
   if (v == 0) return "0";
   char buffer[64];
-  std::snprintf(buffer, sizeof buffer, "%.5e", v);  // d.ddddde[+-]xx, correctly rounded
-  std::string text(buffer);
+  auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), v,
+                                 std::chars_format::scientific, 5);
+  if (ec != std::errc{}) return "0";
+  std::string text(buffer, ptr);
   const bool negative = text[0] == '-';
   if (negative) text.erase(0, 1);
   const size_t e = text.find('e');
@@ -261,13 +265,17 @@ inline std::string FloatText(float value) {
 inline std::string ResolvePercent(const std::string& argument, double reference) {
   const std::string_view text = Trim(argument);
   if (text.empty() || text.back() != '%') return argument;
-  const std::string owned(text.substr(0, text.size() - 1));
-  char* end = nullptr;
-  const double number = std::strtod(owned.c_str(), &end);
-  if (end == owned.c_str() || *end) return argument;
+  const std::string_view numeric = text.substr(0, text.size() - 1);
+  double number = 0;
+  const auto [ptr, ec] = std::from_chars(numeric.data(), numeric.data() + numeric.size(), number,
+                                         std::chars_format::general);
+  if (ec != std::errc{} || ptr != numeric.data() + numeric.size()) return argument;
   char buffer[64];
-  std::snprintf(buffer, sizeof buffer, "%.9gpx", number * reference / 100.0);
-  return buffer;
+  auto [end, ec2] = std::to_chars(buffer, buffer + sizeof(buffer) - 2, number * reference / 100.0,
+                                  std::chars_format::general, 9);
+  if (ec2 != std::errc{}) return argument;
+  *end++ = 'p'; *end++ = 'x';
+  return std::string(buffer, end);
 }
 }  // namespace transform_matrix_detail
 

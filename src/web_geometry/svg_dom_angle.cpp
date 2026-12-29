@@ -2,6 +2,7 @@
 #include "js/Realm.h"
 #include "js/String.h"
 #include "js/Wrapper.h"
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -28,8 +29,11 @@ double FromDegrees(double degrees, unsigned unit) {
 }
 std::string Serialize(double degrees, unsigned unit) {
   char buffer[64];
-  std::snprintf(buffer, sizeof buffer, "%g", float(FromDegrees(degrees, unit)));
-  return std::string(buffer) + kUnits[unit <= 4 ? unit : 0];
+  auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer),
+                                 double(float(FromDegrees(degrees, unit))),
+                                 std::chars_format::general, 6);
+  if (ec != std::errc{}) return std::string("0") + kUnits[unit <= 4 ? unit : 0];
+  return std::string(buffer, ptr) + kUnits[unit <= 4 ? unit : 0];
 }
 bool Parse(const std::u16string& text, double* degrees, unsigned* unit) {
   const char16_t* p = text.data(), *end = p + text.size();
@@ -58,9 +62,10 @@ bool Parse(const std::u16string& text, double* degrees, unsigned* unit) {
   if (suffix.empty()) u = 1;
   else for (unsigned i = 2; i <= 4; ++i) if (suffix == kUnits[i]) { u = i; break; }
   if (!u) return false;
-  char* stop = nullptr;
-  const double parsed = std::strtod(number.c_str(), &stop);
-  if (!stop || *stop || !std::isfinite(parsed)) return false;
+  double parsed = 0;
+  auto [stop, ec] = std::from_chars(number.data(), number.data() + number.size(), parsed,
+                                    std::chars_format::general);
+  if (ec != std::errc{} || stop != number.data() + number.size() || !std::isfinite(parsed)) return false;
   *unit = u;
   *degrees = ToDegrees(parsed, u);
   return true;

@@ -2,6 +2,7 @@
 #define RUYIJS_DOMAIN_ANIMATION_EASING_H
 // CSS <easing-function> (css-easing-2) for Web Animations: parse, serialize the
 // way Firefox does, and evaluate. Product-authored, engine-independent.
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -27,15 +28,20 @@ inline std::string CssNumber(double value) {
   if (f == 0) return "0";
   char buffer[64];
   int digits = 1;
-  for (; digits < 9; ++digits) {  // fewest significant digits that round-trip the float
-    std::snprintf(buffer, sizeof buffer, "%.*g", digits, double(f));
-    if (float(std::strtod(buffer, nullptr)) == f) break;
+  for (; digits < 9; ++digits) {
+    auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), double(f),
+                                   std::chars_format::general, digits);
+    if (ec != std::errc{}) continue;
+    double roundtrip = 0;
+    std::from_chars(buffer, ptr, roundtrip, std::chars_format::general);
+    if (float(roundtrip) == f) break;
   }
-  // Fixed notation with exactly those significant digits, trailing zeros removed.
   const int magnitude = int(std::floor(std::log10(std::fabs(double(f)))));
   const int decimals = digits - 1 - magnitude > 0 ? digits - 1 - magnitude : 0;
-  std::snprintf(buffer, sizeof buffer, "%.*f", decimals, double(f));
-  std::string text = buffer;
+  auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), double(f),
+                                 std::chars_format::fixed, decimals);
+  if (ec != std::errc{}) return "0";
+  std::string text(buffer, ptr);
   if (text.find('.') != std::string::npos) {
     while (text.back() == '0') text.pop_back();
     if (text.back() == '.') text.pop_back();
@@ -71,15 +77,20 @@ inline bool Number(const std::string& text, double* out) {
     if (exponent) i = j;
   }
   if (i != s.size()) return false;
-  *out = std::strtod(s.c_str(), nullptr);
-  return std::isfinite(*out);
+  const char* start = s.data();
+  const char* end = s.data() + s.size();
+  if (start < end && *start == '+') ++start;
+  auto [ptr, ec] = std::from_chars(start, end, *out, std::chars_format::general);
+  return ec == std::errc{} && ptr == end && std::isfinite(*out);
 }
 inline bool Integer(const std::string& text, int* out) {
   const std::string s = Trim(text);
   size_t i = (!s.empty() && (s[0] == '+' || s[0] == '-')) ? 1 : 0;
   if (i == s.size()) return false;
   for (size_t j = i; j < s.size(); ++j) if (s[j] < '0' || s[j] > '9') return false;
-  const double v = std::strtod(s.c_str(), nullptr);
+  double v = 0;
+  const char* start = s.data(); if (*start == '+') ++start;
+  std::from_chars(start, s.data() + s.size(), v, std::chars_format::general);
   if (v > 2147483647.0 || v < -2147483648.0) return false;
   *out = int(v);
   return true;

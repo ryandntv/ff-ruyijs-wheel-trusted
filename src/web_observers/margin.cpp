@@ -5,6 +5,7 @@
 // an exhausted input means 0px. Numbers are single-precision in the donor, so
 // serialization writes the shortest decimal that round-trips the parsed float.
 #include "web_observers/margin.h"
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -50,7 +51,9 @@ bool Component(const DomString& text, size_t* index, float* value, bool* percent
   for (size_t unit = 0; unit < length; ++unit)
     number[unit] = static_cast<char>(text[begin + unit]);
   number[length] = 0;
-  *value = std::strtof(number, nullptr);
+  double parsed = 0;
+  std::from_chars(number, number + length, parsed, std::chars_format::general);
+  *value = static_cast<float>(parsed);
   if (at < text.size() && text[at] == u'%') {
     *percent = true;
     *index = at + 1;
@@ -71,17 +74,25 @@ std::string Number(float value) {
   char buffer[64];
   if (value == static_cast<double>(static_cast<long long>(value)) &&
       std::fabs(value) < 1e15) {
-    std::snprintf(buffer, sizeof(buffer), "%lld", static_cast<long long>(value));
-    return buffer;
+    auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer),
+                                   static_cast<long long>(value));
+    if (ec == std::errc{}) return std::string(buffer, ptr);
   }
   for (int precision = 1; precision <= 17; ++precision) {
-    std::snprintf(buffer, sizeof(buffer), "%.*g", precision, double(value));
-    if (std::strtof(buffer, nullptr) != value) continue;
-    if (std::strchr(buffer, 'e') || std::strchr(buffer, 'E')) continue;
-    return buffer;
+    auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), double(value),
+                                   std::chars_format::general, precision);
+    if (ec != std::errc{}) continue;
+    float roundtrip = 0;
+    std::from_chars(buffer, ptr, roundtrip, std::chars_format::general);
+    if (roundtrip != value) continue;
+    std::string text(buffer, ptr);
+    if (text.find('e') != std::string::npos || text.find('E') != std::string::npos) continue;
+    return text;
   }
-  std::snprintf(buffer, sizeof(buffer), "%.17g", double(value));
-  return buffer;
+  auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), double(value),
+                                 std::chars_format::general, 17);
+  if (ec != std::errc{}) return "0";
+  return std::string(buffer, ptr);
 }
 }  // namespace
 

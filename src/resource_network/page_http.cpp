@@ -7,6 +7,7 @@
 #include "domain/resource_network/data_url.h"
 #include "domain/resource_network/request_defaults.h"
 #include "domain/resource_network/cors.h"
+#include <charconv>
 #include <chrono>
 #include <cstdlib>
 #include <map>
@@ -52,9 +53,10 @@ uint32_t ChainLimitMs() {
       if (name == "RUYIJS_HTTP_TIMEOUT") text = value;
   if (text.empty())
     if (const char* inherited = std::getenv("RUYIJS_HTTP_TIMEOUT")) text = inherited;
-  char* end = nullptr;
-  const double seconds = text.empty() ? 0 : std::strtod(text.c_str(), &end);
-  const bool valid = end && *end == '\0' && seconds > 0 && seconds <= 3600;
+  double seconds = 0;
+  if (!text.empty())
+    std::from_chars(text.data(), text.data() + text.size(), seconds, std::chars_format::general);
+  const bool valid = seconds > 0 && seconds <= 3600;
   return uint32_t(((valid ? seconds : 15) + 5) * 1000);
 }
 }

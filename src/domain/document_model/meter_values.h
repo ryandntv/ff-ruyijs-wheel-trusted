@@ -1,6 +1,7 @@
 #pragma once
 #include "domain/document_model/element.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -9,9 +10,10 @@
 namespace ruyijs::domain::document_model {
 inline double meter_raw(const Element& e, DomStringView name, double fallback) {
   const auto raw = to_utf8(e.get_attribute16(name).value_or(u""));
-  char* end = nullptr;
-  const double value = std::strtod(raw.c_str(), &end);
-  return end == raw.c_str() ? fallback : value;
+  double value = 0;
+  const auto [ptr, ec] = std::from_chars(raw.data(), raw.data() + raw.size(), value,
+                                         std::chars_format::general);
+  return (ec != std::errc{} || ptr == raw.data()) ? fallback : value;
 }
 // The HTML rules for parsing floating-point number values as Firefox applies
 // them to <progress> (nsAttrValue::ParseDoubleValue): leading ASCII
@@ -29,9 +31,10 @@ inline bool progress_number(const DomString& raw, double* out) {
     text += char(c);
   }
   if (text.empty() || text[0] == 'e' || text[0] == 'E') return false;
-  char* end = nullptr;
-  const double value = std::strtod(text.c_str(), &end);
-  if (end != text.c_str() + text.size() || !std::isfinite(value)) return false;
+  double value = 0;
+  const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), value,
+                                         std::chars_format::general);
+  if (ec != std::errc{} || ptr != text.data() + text.size() || !std::isfinite(value)) return false;
   *out = value;
   return true;
 }
@@ -50,13 +53,16 @@ inline double progress_value(const Element& e, DomStringView name) {
 // A reflected double as Firefox writes it: JavaScript Number-to-String.
 inline std::string progress_text(double value) {
   if (value == 0) return "0";
-  char buffer[32];
+  char buffer[64];
   for (int digits = 1; digits <= 17; ++digits) {
-    std::snprintf(buffer, sizeof buffer, "%.*g", digits, value);
-    if (std::strtod(buffer, nullptr) == value) break;
+    auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), value,
+                                   std::chars_format::general, digits);
+    if (ec != std::errc{}) continue;
+    double roundtrip = 0;
+    std::from_chars(buffer, ptr, roundtrip, std::chars_format::general);
+    if (roundtrip == value) { *ptr = '\0'; break; }
   }
   std::string text(buffer);
-  // %g writes 1e+21 as "1e+21" (as JS) and small exponents as "1e-07" (JS: "1e-7").
   const auto e = text.find('e');
   if (e != std::string::npos) {
     std::string mantissa = text.substr(0, e), exponent = text.substr(e + 1);
@@ -65,10 +71,13 @@ inline std::string progress_text(double value) {
     while (exponent.size() > 1 && exponent[0] == '0') exponent.erase(0, 1);
     const int power = std::stoi(exponent) * (negative ? -1 : 1);
     if (power >= -7 && power < 21) {
-      std::snprintf(buffer, sizeof buffer, "%.17g", value);
       for (int digits = 1; digits <= 17; ++digits) {
-        std::snprintf(buffer, sizeof buffer, "%.*f", std::max(0, digits - 1 - power), value);
-        if (std::strtod(buffer, nullptr) == value) break;
+        auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), value,
+                                       std::chars_format::fixed, std::max(0, digits - 1 - power));
+        if (ec != std::errc{}) continue;
+        double roundtrip = 0;
+        std::from_chars(buffer, ptr, roundtrip, std::chars_format::general);
+        if (roundtrip == value) { *ptr = '\0'; break; }
       }
       return buffer;
     }

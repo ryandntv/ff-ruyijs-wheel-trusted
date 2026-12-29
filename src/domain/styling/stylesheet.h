@@ -1,5 +1,6 @@
 #pragma once
 
+#include <charconv>
 #include <cstdint>
 #include <cstdlib>
 #include <set>
@@ -589,9 +590,10 @@ public:
                 // SVG parses presentation lengths in quirks mode: a bare number is px.
                 if (attribute.first == "font-size" || attribute.first == "stroke-width" ||
                     attribute.first == "letter-spacing" || attribute.first == "word-spacing") {
-                    char* end = nullptr;
-                    std::strtod(value.c_str(), &end);
-                    if (end && end != value.c_str() && *end == 0) value += "px";
+                    double unused = 0;
+                    auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), unused,
+                                                     std::chars_format::general);
+                    if (ec == std::errc{} && ptr == value.data() + value.size()) value += "px";
                 }
                 Candidate candidate;
                 candidate.value = value;

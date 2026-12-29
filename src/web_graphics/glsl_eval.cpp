@@ -3,6 +3,7 @@
 // component counts match. Everything else fails the evaluation.
 #include "web_graphics/glsl.h"
 
+#include <charconv>
 #include <cstdlib>
 
 namespace ruyijs::web_graphics {
@@ -34,7 +35,9 @@ struct Parser {
     const char* begin = p;
     while (p < end && (std::isdigit(static_cast<unsigned char>(*p)) || *p == '.')) ++p;
     if (begin == p) return false;
-    *out = std::strtof(std::string(begin, p).c_str(), nullptr);
+    double parsed = 0;
+    std::from_chars(begin, p, parsed, std::chars_format::general);
+    *out = static_cast<float>(parsed);
     if (p < end && (*p == 'f' || *p == 'F')) ++p;
     return true;
   }

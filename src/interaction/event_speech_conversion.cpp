@@ -5,6 +5,7 @@
 #include "js/Object.h"
 #include "js/PropertyAndElement.h"
 #include "js/Wrapper.h"
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 
@@ -18,10 +19,15 @@ bool PublicEventString(JSContext* cx, JS::HandleValue value, const char* fallbac
              value.toNumber() >= INT32_MIN && value.toNumber() <= INT32_MAX)) {
     const double number = value.toNumber();
     char buffer[400];
-    if (std::isnan(number)) std::snprintf(buffer, sizeof(buffer), "nan");
-    else if (std::isinf(number)) std::snprintf(buffer, sizeof(buffer), number < 0 ? "-inf" : "inf");
-    else std::snprintf(buffer, sizeof(buffer), "%.6f", number);
-    out.set(JS_NewStringCopyZ(cx, buffer));
+    const char* text = buffer;
+    if (std::isnan(number)) text = "nan";
+    else if (std::isinf(number)) text = number < 0 ? "-inf" : "inf";
+    else {
+      auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), number,
+                                     std::chars_format::fixed, 6);
+      if (ec == std::errc{}) *ptr = '\0'; else text = "0";
+    }
+    out.set(JS_NewStringCopyZ(cx, text));
   } else {
     out.set(JS::ToString(cx, value));
     if (!out) {

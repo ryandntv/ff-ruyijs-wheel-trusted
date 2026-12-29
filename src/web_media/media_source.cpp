@@ -7,6 +7,7 @@
 #include "js/Object.h"
 #include "js/Conversions.h"
 #include "js/PropertyAndElement.h"
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 namespace ruyijs::web_media {
@@ -99,8 +100,12 @@ bool MediaSourceSet(JSContext* cx, unsigned argc, JS::Value* vp) {
     double duration;
     if (!JS::ToNumber(cx, args[0], &duration)) return false;
     if (std::isnan(duration) || duration < 0) {
-      char message[128];
-      std::snprintf(message, sizeof(message), "MediaSource.duration setter: Invalid duration value %f", duration);
+      char message[128], numBuf[32];
+      auto [ptr, ec] = std::to_chars(numBuf, numBuf + sizeof(numBuf), duration,
+                                     std::chars_format::fixed, 6);
+      if (ec != std::errc{}) { numBuf[0] = '0'; ptr = numBuf + 1; }
+      *ptr = '\0';
+      std::snprintf(message, sizeof(message), "MediaSource.duration setter: Invalid duration value %s", numBuf);
       return WebKit::Fail(cx, message);
     }
     return MediaInvalidState(state);

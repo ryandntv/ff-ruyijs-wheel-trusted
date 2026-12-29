@@ -1,5 +1,6 @@
 #pragma once
 #include "domain/document_model/element.h"
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <limits>
@@ -52,9 +53,11 @@ inline DomString input_value(const Element& e) {
   return input_default_mode(type) ? value : input_sanitize(type, value);
 }
 inline double input_decimal(DomStringView value) {
-  const auto raw = to_utf8(value); char* end = nullptr;
-  const double number = std::strtod(raw.c_str(), &end);
-  return end == raw.c_str() ? std::numeric_limits<double>::quiet_NaN() : number;
+  const auto raw = to_utf8(value);
+  double number = 0;
+  const auto [ptr, ec] = std::from_chars(raw.data(), raw.data() + raw.size(), number,
+                                         std::chars_format::general);
+  return (ec != std::errc{} || ptr == raw.data()) ? std::numeric_limits<double>::quiet_NaN() : number;
 }
 inline double input_integer(DomStringView name, DomStringView value) {
   const double fallback = name == u"size" ? 20 : name == u"maxlength" || name == u"minlength" ? -1 : 0;

@@ -8,6 +8,7 @@
 #include "domain/styling/box_layout_internal.h"
 #include "domain/styling/css_numeric_value.h"
 #include "domain/styling/css_components.h"
+#include <charconv>
 #include <cstdlib>
 
 namespace ruyijs::domain::styling {
@@ -40,7 +41,11 @@ Track Size(const BoxStyle& style, const std::string& text, double percent) {
   auto side = [&](const std::string& part, bool maximum) {
     double value = 0;
     if (part.size() > 2 && part.compare(part.size() - 2, 2, "fr") == 0) {
-      if (maximum) track.fr = std::max(0.0, std::strtod(part.c_str(), nullptr));
+      if (maximum) {
+        double fr = 0;
+        std::from_chars(part.data(), part.data() + part.size() - 2, fr, std::chars_format::general);
+        track.fr = std::max(0.0, fr);
+      }
       else track.min_auto = true;  // An fr minimum behaves as auto.
       return;
     }

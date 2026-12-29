@@ -5,6 +5,7 @@
 #include "web_canvas/internal.h"
 
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -113,11 +114,11 @@ bool Tokenize(const std::string& s, std::vector<Token>* out) {
     } else if (std::isdigit(static_cast<unsigned char>(c)) || c == '.' || c == '+' ||
                (c == '-' && !StartsIdent(s, i))) {
       const char* begin = s.c_str() + i;
-      char* end = nullptr;
-      const double v = std::strtod(begin, &end);
-      if (end == begin) return false;
-      // strtod would read hex and exponents CSS does not have in this form.
-      i += size_t(end - begin);
+      double v = 0;
+      auto [ptr, ec] = std::from_chars(begin, s.c_str() + s.size(), v,
+                                       std::chars_format::general);
+      if (ec != std::errc{} || ptr == begin) return false;
+      i += size_t(ptr - begin);
       t.value = v;
       if (i < s.size() && s[i] == '%') { t.kind = Token::Percentage; ++i; }
       else if (StartsIdent(s, i)) {
@@ -154,8 +155,10 @@ bool Tokenize(const std::string& s, std::vector<Token>* out) {
 // dtoa_short with 6 significant digits, as Servo writes an f32.
 std::string Number(float v) {
   char buf[64];
-  std::snprintf(buf, sizeof buf, "%.6g", double(v));
-  std::string s = buf;
+  auto [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), double(v),
+                                 std::chars_format::general, 6);
+  if (ec != std::errc{}) return "0";
+  std::string s(buf, ptr);
   if (s.find('e') == std::string::npos && s.find('.') != std::string::npos) {
     while (!s.empty() && s.back() == '0') s.pop_back();
     if (!s.empty() && s.back() == '.') s.pop_back();

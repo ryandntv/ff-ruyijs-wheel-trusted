@@ -2,6 +2,7 @@
 #include "domain/styling/css_numeric_value.h"
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -117,9 +118,10 @@ double BoxLengthOf(const BoxStyle& style, const std::string& text, double percen
   // LengthPercentage::to_used_value, multiplying in f32 and truncating to app
   // units (nsLayoutUtils::ComputeCBDependentValue / Au::from_f32_px_trunc).
   if (text.size() > 1 && text.back() == '%' && text.find_first_of("()") == std::string::npos) {
-    char* end = nullptr;
-    const double number = std::strtod(text.c_str(), &end);
-    if (end == text.c_str() + text.size() - 1 && std::isfinite(number)) {
+    double number = 0;
+    const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size() - 1, number,
+                                           std::chars_format::general);
+    if (ec == std::errc{} && ptr == text.data() + text.size() - 1 && std::isfinite(number)) {
       const float basis = float(std::floor(percent * 60 + .5));
       const float used = basis * (float(number) / 100.0f);
       return std::trunc(std::clamp(double(used), -kBoxCoordMax, kBoxCoordMax)) / 60;
@@ -138,10 +140,11 @@ bool BoxViewportLength(const std::string& text, double width, double height, dou
   for (const char* unit : units) {
     const size_t n = std::strlen(unit);
     if (text.size() <= n || text.compare(text.size() - n, n, unit) != 0) continue;
-    char* end = nullptr;
-    const std::string number = text.substr(0, text.size() - n);
-    const double value = std::strtod(number.c_str(), &end);
-    if (end != number.c_str() + number.size() || !std::isfinite(value)) return false;
+    const auto number = text.substr(0, text.size() - n);
+    double value = 0;
+    const auto [ptr, ec] = std::from_chars(number.data(), number.data() + number.size(), value,
+                                           std::chars_format::general);
+    if (ec != std::errc{} || ptr != number.data() + number.size() || !std::isfinite(value)) return false;
     const double base = unit[1] == 'm' ? (unit[2] == 'i' ? std::min(width, height) : std::max(width, height))
                                        : (unit[1] == 'w' ? width : height);
     *out = BoxRound(value * base / 100);

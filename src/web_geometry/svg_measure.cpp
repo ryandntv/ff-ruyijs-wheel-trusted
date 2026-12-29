@@ -1,6 +1,7 @@
 #include "web_geometry/svg.h"
 #include "web_geometry/system_font.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -33,9 +34,13 @@ FontInput TextFont(const SvgInput& input, float scale, const svg::SvgMatrix& tra
   font.optimizeSpeed = TextRunOptimizeSpeed(input.style.Get("text-rendering"), font.size);
   // letter-spacing: a computed length in px ("normal" is 0).
   const auto spacing = input.style.Get("letter-spacing");
-  char* end = nullptr;
-  const double value = spacing.empty() || spacing == "normal" ? 0 : std::strtod(spacing.c_str(), &end);
-  if (std::isfinite(value) && (!end || *end == 0 || std::strcmp(end, "px") == 0)) font.letterSpacing = value;
+  double value = 0;
+  if (!spacing.empty() && spacing != "normal") {
+    std::string_view sv = spacing;
+    if (sv.size() >= 2 && sv.substr(sv.size() - 2) == "px") sv = sv.substr(0, sv.size() - 2);
+    std::from_chars(sv.data(), sv.data() + sv.size(), value, std::chars_format::general);
+  }
+  if (std::isfinite(value)) font.letterSpacing = value;
   font.transform = transform;
   return font;
 }

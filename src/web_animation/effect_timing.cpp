@@ -6,16 +6,20 @@
 #include "js/Conversions.h"
 #include "js/Object.h"
 #include "js/PropertyAndElement.h"
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 
 namespace ruyijs::web_animation {
 namespace {
-// Firefox formats these numbers with printf %g ("nan", "inf", "-1").
 std::string G(double value) {
+  if (std::isnan(value)) return "nan";
+  if (std::isinf(value)) return value < 0 ? "-inf" : "inf";
   char buffer[32];
-  std::snprintf(buffer, sizeof buffer, "%g", value);
-  return buffer;
+  auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), value,
+                                 std::chars_format::general, 6);
+  if (ec != std::errc{}) return "0";
+  return std::string(buffer, ptr);
 }
 bool Enum(JSContext* cx, JS::HandleValue value, const char* const* names, int count,
           const std::string& prefix, const char* member, const char* dictionary,

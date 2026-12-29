@@ -1,5 +1,6 @@
 #pragma once
 #include "domain/geometry/svg_values.h"
+#include <charconv>
 #include <cstdlib>
 #include <string>
 
@@ -17,13 +18,14 @@ inline SvgMatrix ParseSvgTransform(const std::string& source) {
     const auto numbers = source.substr(open+1, close-open-1);
     const char* p = numbers.c_str();
     double values[6]{}; unsigned count = 0;
-    while (*p && count < 6) {
-      while (*p == ' ' || *p == ',' || *p == '\t' || *p == '\n') ++p;
-      char* end = nullptr;
-      const double number = std::strtod(p, &end);
-      if (end == p || !std::isfinite(number)) break;
-      values[count++] = number; p = end;
-      while ((*p >= 'a' && *p <= 'z') || *p == '%') ++p;
+    const char* pEnd = numbers.c_str() + numbers.size();
+    while (p < pEnd && count < 6) {
+      while (p < pEnd && (*p == ' ' || *p == ',' || *p == '\t' || *p == '\n')) ++p;
+      double number = 0;
+      const auto [ptr, ec] = std::from_chars(p, pEnd, number, std::chars_format::general);
+      if (ec != std::errc{} || ptr == p || !std::isfinite(number)) break;
+      values[count++] = number; p = ptr;
+      while (p < pEnd && ((*p >= 'a' && *p <= 'z') || *p == '%')) ++p;
     }
     SvgMatrix next;
     if (name == "matrix" && count == 6) next = {values[0],values[1],values[2],values[3],values[4],values[5]};

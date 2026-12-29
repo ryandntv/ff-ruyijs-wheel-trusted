@@ -1,6 +1,7 @@
 #include "web_geometry/svg.h"
 #include "web_geometry/svg_path.h"
 #include "domain/styling/css_numeric_value.h"
+#include <charconv>
 #include <cstdlib>
 #include <cmath>
 
@@ -34,13 +35,15 @@ bool SvgShape(const SvgInput& input, const SvgOptions& options, svg::SvgBox* box
       path={{'M',{horizontal("x1"),vertical("y1")}},{'L',{horizontal("x2"),vertical("y2")}}};
     } else if (name == u"polyline" || name == u"polygon") {
       const auto points=SvgAttribute(input,"points"); const char* p=points.c_str();
-      while (*p && path.size()<65536) {
+      const char* pEnd=points.c_str()+points.size();
+      while (p<pEnd && path.size()<65536) {
         float pair[2];
         for (unsigned i=0;i<2;++i) {
-          while (*p==',' || *p==' ' || *p=='\t' || *p=='\n') ++p;
-          char* end=nullptr; pair[i]=float(std::strtod(p,&end));
-          if (end==p || !std::isfinite(pair[i])) return false;
-          p=end;
+          while (p<pEnd && (*p==',' || *p==' ' || *p=='\t' || *p=='\n')) ++p;
+          double num=0;
+          auto [ptr,ec]=std::from_chars(p,pEnd,num,std::chars_format::general);
+          if (ec!=std::errc{} || ptr==p || !std::isfinite(float(num))) return false;
+          pair[i]=float(num); p=ptr;
         }
         path.push_back({path.empty()?'M':'L',{pair[0],pair[1]}});
       }

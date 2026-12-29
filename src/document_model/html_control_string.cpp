@@ -1,4 +1,5 @@
 #include "document_model/html_control.h"
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 
@@ -9,10 +10,15 @@ bool ControlString(JSContext* cx, JS::HandleValue value, DomString* out) {
   if (std::isfinite(number) && std::trunc(number) == number && number >= INT32_MIN && number <= INT32_MAX)
     return String(cx, value, out);
   char buffer[400];
-  if (std::isnan(number)) std::snprintf(buffer, sizeof(buffer), "nan");
-  else if (std::isinf(number)) std::snprintf(buffer, sizeof(buffer), number < 0 ? "-inf" : "inf");
-  else std::snprintf(buffer, sizeof(buffer), "%.6f", number);
-  JS::RootedString string(cx, JS_NewStringCopyZ(cx, buffer));
+  const char* text = buffer;
+  if (std::isnan(number)) text = "nan";
+  else if (std::isinf(number)) text = number < 0 ? "-inf" : "inf";
+  else {
+    auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), number,
+                                   std::chars_format::fixed, 6);
+    if (ec == std::errc{}) *ptr = '\0'; else text = "0";
+  }
+  JS::RootedString string(cx, JS_NewStringCopyZ(cx, text));
   if (!string) return false;
   JS::RootedValue converted(cx, JS::StringValue(string));
   return String(cx, converted, out);

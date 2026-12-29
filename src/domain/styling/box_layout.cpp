@@ -1,4 +1,5 @@
 #include "domain/styling/box_layout_internal.h"
+#include <charconv>
 #include <cstdlib>
 #include <string>
 
@@ -124,13 +125,16 @@ bool BoxFlow::Place(size_t index, const BoxRect& containing, bool definite_heigh
     if (!ratio_text.empty() && ratio_text != "auto") {
       std::string text = ratio_text;
       if (text.rfind("auto ", 0) == 0) text = text.substr(5);
-      char* end = nullptr;
-      const double first = std::strtod(text.c_str(), &end);
+      double first = 0;
+      const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), first,
+                                             std::chars_format::general);
       double second = 1;
-      const char* rest = end;
-      while (*rest == ' ') ++rest;
-      if (*rest == '/') second = std::strtod(rest + 1, nullptr);
-      if (end != text.c_str() && std::isfinite(first) && first > 0 && std::isfinite(second) && second > 0) {
+      const char* rest = ptr;
+      while (rest < text.data() + text.size() && *rest == ' ') ++rest;
+      if (rest < text.data() + text.size() && *rest == '/') {
+        std::from_chars(rest + 1, text.data() + text.size(), second, std::chars_format::general);
+      }
+      if (ec == std::errc{} && ptr != text.data() && std::isfinite(first) && first > 0 && std::isfinite(second) && second > 0) {
         const double ratio = first / second;
         height = border_box ? BoxRound((width + extra_w) / ratio) - extra_h : BoxRound(width / ratio);
         height = std::max(0.0, height);

@@ -14,6 +14,7 @@
 #include "domain/styling/css_float_text.h"
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <unordered_map>
@@ -121,7 +122,9 @@ Numeric ParseNumeric(std::string_view text) {
   n.unit = SvLower(text.substr(i));
   if (!n.unit.empty() && n.unit != "%")
     for (char c : n.unit) if (!std::isalpha(static_cast<unsigned char>(c))) return n;
-  n.value = std::strtod(number.c_str(), nullptr);
+  auto [ptr, ec] = std::from_chars(number.data(), number.data() + number.size(), n.value,
+                                    std::chars_format::general);
+  if (ec != std::errc{} || ptr != number.data() + number.size()) return n;
   n.integer = !fraction && !exponent;
   n.ok = true;
   return n;
@@ -130,8 +133,11 @@ std::string NumberText(const Numeric& n) {
   // An <integer> token reads exactly (Servo i32, clamped); a <number> as f32.
   if (n.integer && std::fabs(n.value) <= 2147483647.0) {
     char buffer[32];
-    std::snprintf(buffer, sizeof buffer, "%.0f", n.value);
-    return std::string(buffer) == "-0" ? "0" : buffer;
+    auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer),
+                                   static_cast<long long>(std::round(n.value)));
+    if (ec != std::errc{}) return "0";
+    std::string text(buffer, ptr);
+    return text == "-0" ? "0" : text;
   }
   return CssFloatText(float(n.value));
 }

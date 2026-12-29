@@ -4,6 +4,7 @@
 // A string this parser cannot accept leaves the caller on the previous font.
 #include "web_canvas/internal.h"
 
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 
@@ -52,10 +53,10 @@ bool FontKeyword(const std::string& word, CanvasFont* out) {
   } else if (Equals(word, "lighter")) {
     out->weight = 100;
   } else if (!word.empty() && ((word[0] >= '0' && word[0] <= '9') || word[0] == '.')) {
-    // A numeric weight (1-1000), or the angle of an oblique style.
-    char* end = nullptr;
-    const double number = std::strtod(word.c_str(), &end);
-    const std::string unit(end ? end : "");
+    double number = 0;
+    auto [ptr, ec] = std::from_chars(word.data(), word.data() + word.size(), number,
+                                     std::chars_format::general);
+    const std::string unit(ptr, word.data() + word.size());
     if (unit == "deg" || unit == "rad" || unit == "grad" || unit == "turn") return true;
     if (!unit.empty() || !(number >= 1 && number <= 1000)) return false;
     out->weight = unsigned(std::lround(number));
@@ -72,10 +73,11 @@ bool FontKeyword(const std::string& word, CanvasFont* out) {
 // A CSS length in whole pixels; a unitless number is not a font size.
 bool LengthPixels(const std::string& text, double* out) {
   if (text.empty()) return false;
-  char* end = nullptr;
-  const double value = std::strtod(text.c_str(), &end);
-  if (end == text.c_str() || !std::isfinite(value)) return false;
-  const std::string unit = Trim(std::string(end));
+  double value = 0;
+  auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), value,
+                                   std::chars_format::general);
+  if (ec != std::errc{} || ptr == text.data() || !std::isfinite(value)) return false;
+  const std::string unit = Trim(std::string(ptr, text.data() + text.size()));
   double factor = 0;
   if (Equals(unit, "px")) factor = 1;
   else if (Equals(unit, "pt")) factor = 96.0 / 72.0;
