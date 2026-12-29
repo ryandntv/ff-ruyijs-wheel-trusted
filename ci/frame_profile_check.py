@@ -25,7 +25,7 @@ PROFILE = {
 }
 EXPECT = {"webgl": "R-MASKED-4070 / R-UNMASKED-4070 / V-UNMASKED-NV",
           "webgpu": "nvidia / lovelace / GPU-DESC-4070", "permissions": "granted",
-          "media": "audioinput,videoinput,videoinput", "audio": 44100}
+          "media": "audioinput,audiooutput,videoinput", "audio": 44100}
 
 PROBE = r"""
 async function __probe(scope) {
