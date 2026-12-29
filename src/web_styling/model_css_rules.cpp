@@ -33,7 +33,7 @@
 #include "domain/styling/css_media_feature.cpp"
 #include "domain/styling/css_media_value.cpp"
 #include "domain/styling/css_media_text.cpp"
-#include "domain/styling/css_supports_value.cpp"
+#include "domain/styling/css_supports_value.h"
 #include "domain/styling/css_selector_functions.cpp"
 #include "domain/styling/css_cascade_rules.cpp"
 #include "domain/styling/css_selector_tokens.cpp"
