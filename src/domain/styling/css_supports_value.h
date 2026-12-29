@@ -5,6 +5,7 @@
 #include "domain/styling/stylesheet.h"
 #include "domain/styling/css_box_value.h"
 #include <algorithm>
+#include <cctype>
 namespace ruyijs::domain::styling {
 namespace {
 bool Keyword(const std::string& value,const char* list) {
@@ -116,7 +117,20 @@ bool Ratio(const std::string& value) {
 bool CssSupportsProperty(const std::string& property,const std::string& input) {
   const auto name=CssLower(property),value=CssClean(input),lower=CssLower(value);
   if(name=="appearance"||name=="-moz-appearance"||name=="-webkit-appearance") return Keyword(lower,"none,auto,button,button-bevel,caps-lock-indicator,checkbox,listbox,menulist,menulist-button,menulist-text,menulist-textfield,meter,progress-bar,push-button,radio,searchfield,slider-horizontal,slider-vertical,square-button,textarea,textfield,inherit,menulist-textfield");
-  if(name=="grid-template-columns"||name=="grid-template-rows") return lower=="subgrid"||Keyword(lower,"subgrid,none,auto,min-content,max-content,fit-content")||lower.find("px")!=std::string::npos||lower.find("fr")!=std::string::npos||lower.find("repeat")!=std::string::npos;
+  if(name=="grid-template-columns"||name=="grid-template-rows") {
+    auto HasUnit=[&](const std::string& unit)->bool {
+      size_t pos=0;
+      while((pos=lower.find(unit,pos))!=std::string::npos) {
+        bool beforeOk=(pos==0)||!std::isalpha(static_cast<unsigned char>(lower[pos-1]));
+        bool afterOk=(pos+unit.size()==lower.size())||!std::isalpha(static_cast<unsigned char>(lower[pos+unit.size()]));
+        if(beforeOk&&afterOk) return true;
+        pos+=unit.size();
+      }
+      return false;
+    };
+    return lower=="subgrid"||Keyword(lower,"subgrid,none,auto,min-content,max-content,fit-content")
+           ||HasUnit("px")||HasUnit("fr")||HasUnit("repeat");
+  }
   if(!Identifier(property)||!CssValueComponentsValid(input,name.substr(0,2)=="--")) return false;
   if(name.substr(0,2)=="--") return name.size()>2;
   if(name=="font") {
