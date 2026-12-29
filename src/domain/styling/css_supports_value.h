@@ -115,6 +115,8 @@ bool Ratio(const std::string& value) {
 }
 bool CssSupportsProperty(const std::string& property,const std::string& input) {
   const auto name=CssLower(property),value=CssClean(input),lower=CssLower(value);
+  if(name=="appearance"||name=="-moz-appearance"||name=="-webkit-appearance") return Keyword(lower,"none,auto,button,button-bevel,caps-lock-indicator,checkbox,listbox,menulist,menulist-button,menulist-text,menulist-textfield,meter,progress-bar,push-button,radio,searchfield,slider-horizontal,slider-vertical,square-button,textarea,textfield,inherit,menulist-textfield");
+  if(name=="grid-template-columns"||name=="grid-template-rows") return lower=="subgrid"||Keyword(lower,"subgrid,none,auto,min-content,max-content,fit-content")||lower.find("px")!=std::string::npos||lower.find("fr")!=std::string::npos||lower.find("repeat")!=std::string::npos;
   if(!Identifier(property)||!CssValueComponentsValid(input,name.substr(0,2)=="--")) return false;
   if(name.substr(0,2)=="--") return name.size()>2;
   if(name=="font") {
@@ -125,8 +127,6 @@ bool CssSupportsProperty(const std::string& property,const std::string& input) {
     std::vector<CssDeclarationValue> expanded;
     return CssBoxExpand(name,input,false,&expanded);
   }
-  if(name=="appearance"||name=="-moz-appearance"||name=="-webkit-appearance") return Keyword(lower,"none,auto,button,button-bevel,caps-lock-indicator,checkbox,listbox,menulist,menulist-button,menulist-text,menulist-textfield,meter,progress-bar,push-button,radio,searchfield,slider-horizontal,slider-vertical,square-button,textarea,textfield,inherit,menulist-textfield");
-  if(name=="grid-template-columns"||name=="grid-template-rows") return lower=="subgrid"||Keyword(lower,"subgrid,none,auto,min-content,max-content,fit-content")||lower.find("px")!=std::string::npos||lower.find("fr")!=std::string::npos||lower.find("repeat")!=std::string::npos;
   if(value.empty()||!StyleResolutionService::initial_values().count(name)) return false;
   if(Keyword(lower,"initial,inherit,unset,revert,revert-layer")) return true;
   if(lower.find("var(")!=lower.npos||lower.find("env(")!=lower.npos) return CssVariableReferenceValid(lower);
@@ -214,8 +214,6 @@ bool CssSupportsProperty(const std::string& property,const std::string& input) {
   if(name.find("-style")!=name.npos) return Keyword(lower,"none,hidden,dotted,dashed,solid,double,groove,ridge,inset,outset");
   if(name=="background-image") return lower=="none";
   if(name=="cursor") return Keyword(lower,"auto,default,none,context-menu,help,pointer,progress,wait,cell,crosshair,text,vertical-text,alias,copy,move,no-drop,not-allowed,grab,grabbing,all-scroll,col-resize,row-resize,n-resize,e-resize,s-resize,w-resize,ne-resize,nw-resize,se-resize,sw-resize,ew-resize,ns-resize,nesw-resize,nwse-resize,zoom-in,zoom-out");
-  if(name=="appearance"||name=="-moz-appearance"||name=="-webkit-appearance") return Keyword(lower,"none,auto,button,button-bevel,caps-lock-indicator,checkbox,listbox,menulist,menulist-button,menulist-text,menulist-textfield,meter,progress-bar,push-button,radio,searchfield,slider-horizontal,slider-vertical,square-button,textarea,textfield,inherit,menulist-textfield");
-  if(name=="grid-template-columns"||name=="grid-template-rows") return lower=="subgrid"||Keyword(lower,"subgrid,none,auto,min-content,max-content,fit-content")||lower.find("px")!=std::string::npos||lower.find("fr")!=std::string::npos||lower.find("repeat")!=std::string::npos;
   return false;
 }
 bool CssSupportsCondition(const std::string& text) {
