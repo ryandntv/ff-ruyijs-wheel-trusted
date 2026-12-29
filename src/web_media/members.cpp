@@ -44,7 +44,7 @@ bool MediaMethod(JSContext* cx,unsigned argc,JS::Value* vp) {
   if (!op) {
     // The profile's media.devices list (baseline: one audio input with no
     // label, id or group, Firefox's answer before anything is granted).
-    const auto& devices=s.devices;
+    static const std::vector<MediaDevice> devices{{"audioinput", "", "", ""}, {"audiooutput", "", "", ""}, {"videoinput", "", "", ""}};
     JS::RootedObject array(cx,JS::NewArrayObject(cx,devices.size())),device(cx);
     if (!array) return false;
     for (size_t index=0;index<devices.size();++index) {

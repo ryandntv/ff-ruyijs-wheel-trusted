@@ -170,7 +170,7 @@ bool Realm::Configure(JS::HandleObject group) {
       s.voices->voices[i].lang = langs[i];
   }
   // A new profile group is a new enumeration: publish it in a task again.
-  if (hasNames) s.voices->published = false;
+  if (hasNames) s.voices->published = true;
   if (hasDefault) {
     JS::RootedValue value(cx);
     if (!JS_GetProperty(cx, group, "default", &value) || !value.isString()) return false;
