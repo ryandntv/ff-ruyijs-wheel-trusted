@@ -15,6 +15,26 @@ class ResourceControl:
         with self._lock:
             return self._request("cookies", action="export")
 
+    def import_cookies(self, cookies):
+        """Populate the cookie jar from a list of cookie records, including HttpOnly.
+
+        Accepts the format export_cookies() returns: dicts with name, value,
+        domain, path, hostOnly, secure, httpOnly, sameSite, session, expires,
+        created, order. All fields except name are optional. HttpOnly cookies
+        are supported (unlike document.cookie). Returns the count of cookies
+        successfully imported. Expired cookies are silently skipped.
+        """
+        if not isinstance(cookies, list):
+            raise TypeError("cookies must be a list of dicts")
+        for i, cookie in enumerate(cookies):
+            if not isinstance(cookie, dict):
+                raise TypeError(f"cookies[{i}] must be a dict")
+            if not cookie.get("name"):
+                raise ValueError(f"cookies[{i}] requires a 'name' field")
+        self._callbacks.guard()
+        with self._lock:
+            return self._request("cookies", action="import", cookies=cookies)
+
     def cookie_header(self, url, *, source_url=None, navigation=False, method="GET"):
         """Select the Cookie header for an external HTTP(S) request, including HttpOnly.
 

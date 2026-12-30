@@ -60,6 +60,15 @@ class CookieStore {
     if(changes)changes->changed.push_back({candidate.name,candidate.value});
     cookies_.push_back(std::move(candidate));
   }
+  // Host-only insert: bypasses ParseCookie validation for trusted import.
+  void Insert(Cookie cookie) {
+    auto same=[&](const Cookie& c){return c.name==cookie.name&&c.domain==cookie.domain&&c.path==cookie.path;};
+    auto old=std::find_if(cookies_.begin(),cookies_.end(),same);
+    if(old!=cookies_.end())cookies_.erase(old);
+    if(cookie.order==0)cookie.order=++order_;
+    if(cookies_.size()>=3000)cookies_.erase(cookies_.begin());
+    cookies_.push_back(std::move(cookie));
+  }
   std::string Joined(const std::string& url,double now,bool http,
       const std::string& source="",bool navigation=false,bool safe=true) {
     std::string result;

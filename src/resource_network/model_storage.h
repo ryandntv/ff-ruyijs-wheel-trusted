@@ -44,6 +44,8 @@ struct CookieRecord {
   uint64_t order=0;
 };
 Status CookieSnapshot(StorageArea*, double now, std::vector<CookieRecord>*) noexcept;
+// Trusted host insert: bypasses ParseCookie, preserves all fields including httpOnly.
+Status CookieInsert(StorageArea*, const CookieRecord& record) noexcept;
 
 // HTTP and Document use this one URL-scoped CookieStore.
 Status CookieAssign(StorageArea*, const std::string& url, const std::string& text,

@@ -2,6 +2,7 @@
 #include "domain/platform_apis/platform_apis.h"
 #include "domain/resource_network/cookie_parse.h"
 #include <cmath>
+#include <limits>
 #include <new>
 
 namespace ruyijs::resource_network {
@@ -93,6 +94,31 @@ Status CookieJoined(StorageArea* area, const std::string& url, double now, bool 
                     std::string* joined, const std::string& source, bool navigation, bool safe) noexcept {
   try {*joined=area->cookie.Joined(url,now,http,source,navigation,safe);return Ok();}
   catch (...) {return {ErrorCode::OutOfMemory,"Cookie allocation failed"};}
+}
+
+Status CookieInsert(StorageArea* area, const CookieRecord& record) noexcept {
+  try {
+    using SameSite = ruyijs::domain::resource_network::CookieSameSite;
+    SameSite site = record.sameSite == "Lax" ? SameSite::Lax :
+                    record.sameSite == "Strict" ? SameSite::Strict :
+                    record.sameSite == "None" ? SameSite::None : SameSite::Default;
+    ruyijs::domain::resource_network::Cookie cookie;
+    cookie.name = record.name;
+    cookie.value = record.value;
+    cookie.domain = record.domain;
+    cookie.path = record.path.empty() ? "/" : record.path;
+    cookie.hostOnly = record.hostOnly;
+    cookie.secure = record.secure;
+    cookie.httpOnly = record.httpOnly;
+    cookie.sameSite = site;
+    cookie.expires = record.session ? std::numeric_limits<double>::infinity() : record.expires;
+    cookie.created = record.created;
+    cookie.order = record.order;
+    area->cookie.Insert(std::move(cookie));
+    return Ok();
+  } catch (...) {
+    return {ErrorCode::OutOfMemory, "Cookie insert allocation failed"};
+  }
 }
 
 Status CookieSnapshot(StorageArea* area, double now, std::vector<CookieRecord>* result) noexcept {

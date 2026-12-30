@@ -80,13 +80,66 @@ bool Header(JSContext* cx, JS::HandleObject request, resource_network::StorageAr
   result.setString(value);
   return true;
 }
+bool Import(JSContext* cx, resource_network::Model& owner, JS::HandleObject request,
+            JS::MutableHandleValue result) {
+  if (!Fields(cx, request, {"id", "op", "action", "cookies"})) return false;
+  JS::RootedValue cookiesVal(cx);
+  if (!JS_GetProperty(cx, request, "cookies", &cookiesVal)) return false;
+  if (!cookiesVal.isObject()) return Error(cx, "cookies must be an array");
+  JS::RootedObject arr(cx, &cookiesVal.toObject());
+  bool isArray;
+  if (!JS::IsArrayObject(cx, arr, &isArray) || !isArray)
+    return Error(cx, "cookies must be an array");
+  uint32_t length;
+  if (!JS::GetArrayLength(cx, arr, &length)) return false;
+  if (!owner.Cookies()) return Error(cx, "Cookie store is unavailable");
+  resource_network::HttpContext context;
+  if (!owner.ReadHttpContext(&context)) return false;
+  double now = context.now;
+  uint32_t imported = 0;
+  for (uint32_t i = 0; i < length; ++i) {
+    JS::RootedValue elem(cx);
+    if (!JS_GetElement(cx, arr, i, &elem) || !elem.isObject()) continue;
+    JS::RootedObject obj(cx, &elem.toObject());
+    std::string name, value, domain, path, sameSite;
+    bool hostOnly = true, secure = false, httpOnly = false, session = true;
+    double expires = 0, created = 0;
+    uint64_t order = 0;
+    if (!Property(cx, obj, "name", &name, 4096) || name.empty()) continue;
+    if (!Property(cx, obj, "value", &value, 4096)) continue;
+    Property(cx, obj, "domain", &domain, 4096);
+    Property(cx, obj, "path", &path, 4096);
+    Property(cx, obj, "sameSite", &sameSite, 16);
+    if (path.empty()) path = "/";
+    JS::RootedValue v(cx);
+    if (JS_GetProperty(cx, obj, "hostOnly", &v) && v.isBoolean()) hostOnly = v.toBoolean();
+    if (JS_GetProperty(cx, obj, "secure", &v) && v.isBoolean()) secure = v.toBoolean();
+    if (JS_GetProperty(cx, obj, "httpOnly", &v) && v.isBoolean()) httpOnly = v.toBoolean();
+    if (JS_GetProperty(cx, obj, "session", &v) && v.isBoolean()) session = v.toBoolean();
+    if (JS_GetProperty(cx, obj, "expires", &v) && v.isNumber()) expires = v.toNumber();
+    if (JS_GetProperty(cx, obj, "created", &v) && v.isNumber()) created = v.toNumber();
+    if (JS_GetProperty(cx, obj, "order", &v) && v.isNumber()) order = uint64_t(v.toNumber());
+    if (!session && expires > 0 && expires <= now) continue;
+    resource_network::CookieRecord rec;
+    rec.name = name; rec.value = value; rec.domain = domain; rec.path = path;
+    rec.sameSite = sameSite; rec.hostOnly = hostOnly; rec.secure = secure;
+    rec.httpOnly = httpOnly; rec.session = session;
+    rec.expires = expires; rec.created = created > 0 ? created : now;
+    rec.order = order;
+    if (resource_network::CookieInsert(owner.Cookies(), rec)) ++imported;
+  }
+  result.setInt32(int32_t(imported));
+  return true;
+}
 }
 bool CookieRequest(JSContext* cx, resource_network::Model& owner, JS::HandleObject request,
                    JS::MutableHandleValue result) {
   using namespace resource_wire;
   std::string action;
   if (!Property(cx, request, "action", &action, 16, TextKind::ASCII)) return false;
-  if (action != "export" && action != "header") return Error(cx, "Unknown cookie action");
+  if (action != "export" && action != "header" && action != "import")
+      return Error(cx, "Unknown cookie action");
+  if (action == "import") return Import(cx, owner, request, result);
   if (action == "export" && !Fields(cx, request, {"id", "op", "action"})) return false;
   if (!owner.Cookies()) return Error(cx, "Cookie store is unavailable");
   resource_network::HttpContext context;
